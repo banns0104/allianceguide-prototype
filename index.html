@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>선주 앱 튜토리얼 프로토타입</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: linear-gradient(135deg, #1e3a5f 0%, #0f2340 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 30px 16px;
+  gap: 0;
+}
+
+/* ═══ PHONE ═══ */
+.phone-wrap { display: flex; flex-direction: column; align-items: center; }
+.phone-hint { color: rgba(255,255,255,0.5); font-size: 12px; margin-bottom: 10px; font-weight: 500; letter-spacing: 0.5px; }
+.phone {
+  width: 390px;
+  height: 844px;
+  background: #fff;
+  border-radius: 44px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 40px 100px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1);
+  flex-shrink: 0;
+}
+
+/* ═══ STATUS BAR ═══ */
+.sbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 24px 0;
+  font-size: 13px; font-weight: 700;
+  position: relative; z-index: 10; background: #fff;
+  flex-shrink: 0;
+}
+.sbar-right { display: flex; gap: 6px; align-items: center; }
+.sbar-icons { font-size: 11px; color: #333; }
+
+/* ═══ SCREENS ═══ */
+.screens { position: absolute; top: 44px; left: 0; right: 0; bottom: 68px; overflow: hidden; }
+.screen { position: absolute; inset: 0; background: #fff; overflow-y: auto; overflow-x: hidden; display: none; padding-bottom: 16px; }
+.screen.active { display: block; }
+.screen-pad { padding: 16px 20px; }
+
+/* ═══ APP HEADER ═══ */
+.ah { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.ah-title { font-size: 22px; font-weight: 800; color: #111; }
+.ah-title em { color: #2563EB; font-style: normal; }
+.ah-icons { display: flex; gap: 10px; }
+.icon-btn { background: none; border: none; cursor: pointer; position: relative; }
+.icon-btn svg { width: 24px; height: 24px; color: #444; }
+.badge-red {
+  position: absolute; top: -3px; right: -3px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #EF4444; border: 2px solid #fff;
+}
+
+/* ═══ SHIP SELECTOR ═══ */
+.ship-sel {
+  border: 1.5px solid #e0e0e0; border-radius: 10px;
+  padding: 10px 14px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 14px; font-weight: 600; color: #333;
+  margin-bottom: 16px; cursor: pointer;
+}
+
+/* ═══ HOME SCREEN ═══ */
+.home-stats { display: flex; gap: 0; border: 1.5px solid #eee; border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+.stat-box { flex: 1; text-align: center; padding: 12px 8px; border-right: 1.5px solid #eee; }
+.stat-box:last-child { border-right: none; }
+.stat-num { font-size: 24px; font-weight: 800; color: #111; }
+.stat-label { font-size: 11px; color: #999; margin-top: 2px; }
+
+/* ═══ CALENDAR ═══ */
+.cal-wrap { margin-bottom: 16px; }
+.cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.cal-month { font-size: 15px; font-weight: 700; color: #111; }
+.cal-nav { background: none; border: none; font-size: 18px; color: #666; cursor: pointer; padding: 0 8px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-dow { text-align: center; font-size: 11px; font-weight: 600; color: #aaa; padding: 4px 0; }
+.cal-dow:first-child { color: #EF4444; }
+.cal-dow:last-child { color: #2563EB; }
+.cal-day {
+  text-align: center; padding: 6px 2px; font-size: 13px; font-weight: 500;
+  color: #333; position: relative; cursor: pointer; border-radius: 6px;
+  transition: background 0.15s;
+}
+.cal-day:hover { background: #f5f5f5; }
+.cal-day.sun { color: #EF4444; }
+.cal-day.sat { color: #2563EB; }
+.cal-day.today { background: #2563EB; color: #fff; border-radius: 50%; width: 28px; height: 28px; line-height: 16px; margin: auto; display: flex; align-items: center; justify-content: center; }
+.cal-day.selected { background: #EFF6FF; border: 1.5px solid #2563EB; border-radius: 8px; }
+.cal-day.has-data::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: #2563EB; }
+.cal-day.today.has-data::after { background: #fff; }
+.cal-badge { position: absolute; top: 1px; right: 2px; font-size: 9px; font-weight: 700; color: #2563EB; }
+
+/* ═══ SCHEDULE CARD (Home) ═══ */
+.sched-date-label { font-size: 14px; font-weight: 700; color: #111; margin-bottom: 10px; }
+.sched-card { border: 1.5px solid #eee; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.sched-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.sched-name { font-size: 15px; font-weight: 700; color: #111; }
+.sched-num { font-size: 12px; color: #888; margin-top: 2px; }
+.sched-preview-btn { font-size: 12px; color: #2563EB; border: 1.5px solid #2563EB; border-radius: 6px; padding: 4px 10px; background: none; cursor: pointer; font-family: inherit; font-weight: 600; }
+.sched-info { font-size: 12px; color: #555; margin-bottom: 4px; }
+.sched-info span { color: #111; font-weight: 600; }
+.sched-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.sched-count-item { background: #f8f8f8; border-radius: 6px; padding: 6px 8px; font-size: 11px; color: #666; }
+.sched-count-item .num { font-size: 14px; font-weight: 700; color: #111; }
+.sched-count-item .num.red { color: #EF4444; }
+.sched-count-item .num.orange { color: #F59E0B; }
+.sched-remaining { font-size: 12px; color: #666; margin-top: 6px; }
+.sched-remaining span { color: #111; font-weight: 700; }
+.sched-actions { display: flex; gap: 8px; margin-top: 10px; }
+.btn-ghost { flex: 1; border: 1.5px solid #ddd; border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 600; color: #333; background: none; cursor: pointer; font-family: inherit; }
+.btn-primary { flex: 1; border: none; border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 700; color: #fff; background: #111; cursor: pointer; font-family: inherit; }
+.btn-blue { background: #2563EB !important; }
+
+/* ═══ SETTLEMENT ═══ */
+.date-range { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+.date-input { flex: 1; border: 1.5px solid #ddd; border-radius: 8px; padding: 10px 12px; font-size: 13px; font-family: inherit; color: #333; text-align: center; }
+.settle-list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.settle-list-title { font-size: 15px; font-weight: 700; }
+.excel-btn { background: #1D6F42; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.settle-card { border: 1.5px solid #eee; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+.settle-date { font-size: 13px; font-weight: 700; color: #111; margin-bottom: 2px; }
+.settle-amount { font-size: 22px; font-weight: 800; color: #2563EB; margin-bottom: 8px; }
+.settle-row { display: flex; justify-content: space-between; font-size: 13px; color: #555; margin-bottom: 4px; }
+.settle-row span { color: #111; font-weight: 600; }
+.settle-detail-btn { width: 100%; border: 1.5px solid #ddd; border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 600; color: #333; background: none; cursor: pointer; font-family: inherit; margin-top: 8px; }
+
+/* ═══ RESERVATION MGMT ═══ */
+.res-search { border: 1.5px solid #ddd; border-radius: 8px; padding: 10px 14px; width: 100%; font-size: 13px; font-family: inherit; margin-bottom: 14px; color: #333; }
+.res-search::placeholder { color: #bbb; }
+.res-tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
+.res-tab { border: 1.5px solid #ddd; border-radius: 20px; padding: 6px 14px; font-size: 12px; font-weight: 600; color: #666; background: none; cursor: pointer; font-family: inherit; white-space: nowrap; flex-shrink: 0; }
+.res-tab.active { border-color: #2563EB; color: #2563EB; background: #EFF6FF; }
+.res-summary { font-size: 14px; font-weight: 700; color: #111; margin-bottom: 12px; }
+.res-summary span { color: #2563EB; }
+.res-card { border: 1.5px solid #eee; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+.res-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.res-ship { font-size: 13px; font-weight: 700; color: #111; }
+.res-status { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px; }
+.status-complete { background: #EFF6FF; color: #2563EB; }
+.status-cancel { background: #FEF2F2; color: #EF4444; }
+.status-used { background: #F0FDF4; color: #16A34A; }
+.status-wait { background: #FFFBEB; color: #D97706; }
+.res-row { display: flex; justify-content: space-between; font-size: 12px; color: #777; margin-bottom: 5px; align-items: center; }
+.res-row span { color: #111; font-weight: 600; font-size: 13px; }
+.res-row a { color: #2563EB; font-weight: 600; text-decoration: none; }
+.res-action { width: 100%; border: 1.5px solid #ddd; border-radius: 8px; padding: 9px; font-size: 13px; font-weight: 600; color: #555; background: none; cursor: pointer; font-family: inherit; margin-top: 8px; }
+.res-action.red { color: #EF4444; border-color: #FCA5A5; }
+
+/* ═══ FISHING REPORT ═══ */
+.fr-search { border: 1.5px solid #ddd; border-radius: 8px; padding: 10px 14px; width: 100%; font-size: 13px; font-family: inherit; margin-bottom: 12px; }
+.fr-count { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+.fr-count span { color: #2563EB; }
+.fr-sort { display: flex; align-items: center; gap: 6px; float: right; margin-top: -32px; margin-bottom: 10px; font-size: 12px; color: #777; cursor: pointer; }
+.fr-card { border: 1.5px solid #eee; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.fr-card-header { display: flex; gap: 10px; margin-bottom: 10px; }
+.fr-img { width: 60px; height: 60px; border-radius: 8px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; overflow: hidden; }
+.fr-meta { flex: 1; }
+.fr-title { font-size: 14px; font-weight: 700; color: #111; margin-bottom: 4px; }
+.fr-fish { font-size: 12px; color: #666; margin-bottom: 4px; }
+.fr-date { font-size: 11px; color: #aaa; }
+.fr-views { font-size: 11px; color: #aaa; margin-top: 2px; }
+.fr-card-actions { display: flex; gap: 6px; }
+.fr-btn { flex: 1; border: 1.5px solid #ddd; border-radius: 8px; padding: 8px; font-size: 12px; font-weight: 600; color: #444; background: none; cursor: pointer; font-family: inherit; text-align: center; }
+.fr-btn.del { color: #EF4444; border-color: #FCA5A5; }
+
+/* ═══ NOTICE MGMT ═══ */
+.notice-item { padding: 14px 0; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+.notice-title-text { font-size: 15px; font-weight: 600; color: #111; margin-bottom: 3px; }
+.notice-period { font-size: 12px; color: #aaa; }
+.toggle { width: 44px; height: 26px; border-radius: 13px; background: #ddd; position: relative; flex-shrink: 0; cursor: pointer; transition: background 0.2s; }
+.toggle.on { background: #2563EB; }
+.toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+.toggle.on::after { left: 21px; }
+
+/* ═══ NOTIFICATION SCREEN ═══ */
+.notif-item { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f5f5f5; align-items: flex-start; }
+.notif-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.notif-icon.blue { background: #EFF6FF; }
+.notif-icon.green { background: #F0FDF4; }
+.notif-icon.red { background: #FEF2F2; }
+.notif-icon.orange { background: #FFFBEB; }
+.notif-content { flex: 1; }
+.notif-title { font-size: 14px; font-weight: 700; color: #111; margin-bottom: 4px; }
+.notif-desc { font-size: 12px; color: #666; line-height: 1.5; }
+.notif-time { font-size: 11px; color: #bbb; margin-top: 4px; }
+.notif-unread .notif-title::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2563EB; margin-right: 6px; vertical-align: middle; }
+
+/* ═══ FAB ═══ */
+.fab-wrap { position: absolute; bottom: 78px; left: 0; right: 0; display: flex; justify-content: center; z-index: 30; pointer-events: none; }
+.fab-wrap button { pointer-events: all; }
+.fab {
+  background: #111; color: #fff; border: none; border-radius: 24px;
+  padding: 12px 22px; font-size: 14px; font-weight: 700;
+  font-family: 'Noto Sans KR', sans-serif;
+  cursor: pointer; display: flex; align-items: center; gap: 6px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+}
+
+/* ═══ BOTTOM NAV ═══ */
+.bnav {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: #fff; border-top: 1px solid #eee;
+  display: flex; justify-content: space-around;
+  padding: 10px 0 20px; z-index: 40;
+}
+.bn { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: #aaa; cursor: pointer; position: relative; }
+.bn.active { color: #2563EB; }
+.bn svg { width: 22px; height: 22px; }
+.bn .badge-red { top: -2px; right: -2px; }
+
+/* ═══ MODAL SYSTEM ═══ */
+.modal-backdrop {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.55);
+  display: none; align-items: flex-end; z-index: 50;
+}
+.modal-backdrop.open { display: flex; }
+.modal-sheet {
+  background: #fff; border-radius: 24px 24px 0 0;
+  padding: 24px 20px 40px;
+  width: 100%; max-height: 92%; overflow-y: auto;
+  animation: slideUp 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.modal-sheet.modal-center {
+  border-radius: 20px; margin: auto 20px;
+  max-height: 80%;
+  animation: fadeScale 0.25s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fadeScale { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+.modal-handle { width: 40px; height: 4px; background: #eee; border-radius: 2px; margin: 0 auto 20px; }
+.modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.modal-hdr-title { font-size: 18px; font-weight: 700; }
+.modal-close-btn { width: 28px; height: 28px; background: #f5f5f5; border: none; border-radius: 50%; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; color: #555; }
+
+/* ═══ FORM ELEMENTS ═══ */
+.form-sec { margin-bottom: 18px; }
+.form-lbl { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 8px; display: block; }
+.form-input {
+  width: 100%; border: 1.5px solid #e0e0e0; border-radius: 10px;
+  padding: 12px 14px; font-size: 14px; font-family: inherit;
+  color: #111; outline: none; resize: none; transition: border-color 0.15s;
+}
+.form-input:focus { border-color: #2563EB; }
+.form-input::placeholder { color: #ccc; }
+.form-select {
+  width: 100%; border: 1.5px solid #e0e0e0; border-radius: 10px;
+  padding: 12px 14px; font-size: 14px; font-family: inherit;
+  color: #111; appearance: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center #fff;
+}
+.char-hint { text-align: right; font-size: 11px; color: #ccc; margin-top: 4px; }
+.period-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.p-chip { border: 1.5px solid #ddd; border-radius: 20px; padding: 8px 16px; font-size: 13px; font-weight: 600; color: #666; cursor: pointer; font-family: inherit; background: none; }
+.p-chip.sel { border-color: #2563EB; color: #2563EB; background: #EFF6FF; }
+.btn-row { display: flex; gap: 10px; margin-top: 8px; }
+.btn-cancel { flex: 1; border: 1.5px solid #ddd; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 600; color: #555; background: none; cursor: pointer; font-family: inherit; }
+.btn-submit { flex: 2; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; color: #fff; background: #2563EB; cursor: pointer; font-family: inherit; }
+.row-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.info-row { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; color: #666; }
+.info-row span { color: #111; font-weight: 600; }
+
+/* ═══ FISH TAGS ═══ */
+.fish-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.fish-tag { border: 1.5px solid #eee; border-radius: 20px; padding: 8px 12px; font-size: 13px; color: #444; text-align: center; cursor: pointer; font-family: inherit; background: none; transition: all 0.1s; }
+.fish-tag.sel { border-color: #2563EB; color: #2563EB; background: #EFF6FF; font-weight: 700; }
+
+/* ═══ IMG UPLOAD ═══ */
+.img-upload-box { width: 70px; height: 70px; border: 1.5px dashed #ddd; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+.img-upload-box .count { font-size: 10px; color: #aaa; }
+
+/* ═══ SECTION DIVIDER ═══ */
+.section-divider { height: 8px; background: #f8f8f8; margin: 0 -20px; }
+
+/* ═══ SETTLE FORM ═══ */
+.settle-num-input { width: 80px; border: 1.5px solid #ddd; border-radius: 8px; padding: 8px 10px; font-size: 14px; text-align: right; font-family: inherit; }
+
+/* ═══ TUTORIAL OVERLAY ═══ */
+/* overlay는 마스크(어두운 배경)만 담당 */
+.tut-overlay {
+  position: absolute; inset: 0; z-index: 100;
+  display: none; pointer-events: none;
+}
+.tut-overlay.open { display: block; }
+.tut-progress { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.2); z-index: 5; pointer-events: none; }
+.tut-progress-fill { height: 100%; background: #3B82F6; transition: width 0.4s ease; }
+.tut-mask {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.72);
+  pointer-events: all;
+  z-index: 2;
+  transition: opacity 0.2s;
+}
+.tut-mask.hidden { opacity: 0; pointer-events: none; }
+
+/* tut-hl, tut-tip은 phone의 직접 자식으로 overlay 밖에 배치 → z-index 200 */
+.tut-hl {
+  position: absolute;
+  border: 2.5px solid #60A5FA;
+  border-radius: 10px;
+  z-index: 200;
+  pointer-events: none;
+  display: none;
+  transition: left 0.35s cubic-bezier(0.4,0,0.2,1),
+              top 0.35s cubic-bezier(0.4,0,0.2,1),
+              width 0.35s cubic-bezier(0.4,0,0.2,1),
+              height 0.35s cubic-bezier(0.4,0,0.2,1);
+  animation: hlPulse 2s infinite;
+}
+/* 일반 스텝: 어두운 전체 배경에 구멍 뚫는 방식 */
+.tut-hl.full-mask {
+  box-shadow: 0 0 0 9999px rgba(0,0,0,0.72), 0 0 0 6px rgba(59,130,246,0.15);
+}
+/* 모달 스텝: 글로우만 (모달이 이미 배경 처리) */
+.tut-hl.glow-only {
+  box-shadow: 0 0 0 4px rgba(59,130,246,0.3), 0 0 20px rgba(59,130,246,0.4);
+}
+.tut-hl.visible { display: block; }
+@keyframes hlPulse {
+  0%,100% { border-color: #60A5FA; }
+  50% { border-color: #93C5FD; }
+}
+
+.tut-tip {
+  position: absolute;
+  z-index: 201;
+  background: #fff; border-radius: 16px;
+  padding: 16px 18px;
+  left: 16px; right: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  pointer-events: all;
+  display: none;
+}
+.tut-tip.visible { display: block; animation: tipIn 0.25s ease; }
+@keyframes tipIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.tut-tip::before {
+  content: ''; position: absolute;
+  width: 14px; height: 14px;
+  background: #fff; transform: rotate(45deg);
+}
+.tut-tip.arrow-up::before { top: -7px; left: 24px; }
+.tut-tip.arrow-down::before { bottom: -7px; left: 24px; }
+.tut-step-lbl { font-size: 11px; font-weight: 800; color: #2563EB; margin-bottom: 5px; letter-spacing: 0.5px; }
+.tut-step-title { font-size: 15px; font-weight: 800; color: #111; margin-bottom: 6px; line-height: 1.4; }
+.tut-step-desc { font-size: 13px; color: #555; line-height: 1.65; margin-bottom: 14px; }
+.tut-actions { display: flex; justify-content: space-between; align-items: center; }
+.tut-dots { display: flex; gap: 4px; }
+.tut-dot { width: 6px; height: 6px; border-radius: 3px; background: #e0e0e0; transition: all 0.2s; }
+.tut-dot.active { width: 16px; background: #2563EB; }
+.tut-btns { display: flex; gap: 8px; align-items: center; }
+.tut-skip { background: none; border: none; font-size: 12px; color: #bbb; cursor: pointer; font-family: inherit; text-decoration: underline; }
+.tut-next { background: #2563EB; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+
+/* 모달이 튜토리얼 모드일 때 z-index 올리기 */
+.modal-backdrop.tut-active { z-index: 150; }
+
+/* ═══ TUTORIAL MENU ═══ */
+.tut-fab {
+  position: absolute; bottom: 78px; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: center; z-index: 35;
+}
+.tut-fab-btn {
+  background: #2563EB; color: #fff; border: none;
+  border-radius: 28px; padding: 13px 22px;
+  font-size: 14px; font-weight: 700; font-family: inherit;
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(37,99,235,0.45);
+  animation: fabFloat 3s ease-in-out infinite;
+}
+@keyframes fabFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.tut-fab-avatar { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+
+.tut-menu-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.5); z-index: 90; display: none; }
+.tut-menu-backdrop.open { display: block; }
+.tut-menu {
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 91;
+  background: #F8F9FF; border-radius: 24px 24px 0 0;
+  padding: 28px 20px 100px;
+  animation: slideUp 0.35s cubic-bezier(0.4,0,0.2,1);
+  transform: translateY(100%); transition: transform 0.35s;
+}
+.tut-menu.open { transform: translateY(0); }
+.tut-menu-q { font-size: 24px; font-weight: 800; color: #111; margin-bottom: 20px; line-height: 1.3; }
+.tut-mi {
+  background: #fff; border-radius: 12px; padding: 15px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px; cursor: pointer; border: 1.5px solid transparent;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: all 0.15s;
+}
+.tut-mi:hover { border-color: #2563EB; background: #EFF6FF; }
+.tut-mi-left { display: flex; align-items: center; gap: 10px; }
+.tut-mi-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.tut-mi-text { font-size: 14px; font-weight: 600; color: #222; }
+.tut-mi-badge { font-size: 10px; font-weight: 800; color: #fff; background: #EF4444; border-radius: 8px; padding: 2px 7px; margin-left: 6px; vertical-align: middle; }
+.tut-menu-close { position: absolute; top: 18px; right: 20px; background: #eee; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+
+/* ═══ COMPLETE SCREEN ═══ */
+.complete-screen {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, #1D4ED8 0%, #3B82F6 100%);
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 200; padding: 40px; text-align: center;
+}
+.complete-screen.open { display: flex; animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.comp-icon { width: 88px; height: 88px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 44px; margin-bottom: 24px; animation: bounceIn 0.6s cubic-bezier(0.34,1.56,0.64,1) 0.2s both; }
+@keyframes bounceIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.comp-title { font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 12px; }
+.comp-desc { font-size: 15px; color: rgba(255,255,255,0.85); line-height: 1.7; margin-bottom: 32px; }
+.comp-btn { background: #fff; color: #2563EB; border: none; border-radius: 14px; padding: 16px 36px; font-size: 16px; font-weight: 800; font-family: inherit; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.15); margin-bottom: 14px; width: 100%; }
+.comp-more { color: rgba(255,255,255,0.7); font-size: 13px; cursor: pointer; background: none; border: none; font-family: inherit; text-decoration: underline; }
+
+/* ═══ CS MODAL ═══ */
+.cs-body { text-align: center; padding: 20px 0 10px; }
+.cs-avatar { width: 120px; height: 140px; margin: 0 auto 20px; background: #f8f8f8; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+.cs-avatar svg { width: 100px; height: 120px; }
+.cs-title { font-size: 17px; font-weight: 700; color: #111; margin-bottom: 4px; line-height: 1.5; }
+.cs-subtitle { font-size: 14px; color: #666; margin-bottom: 24px; }
+.cs-btn { width: 100%; height: 52px; border: none; border-radius: 14px; padding: 0 16px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; white-space: nowrap; flex-shrink: 0; }
+.cs-btn.kakao { background: #2563EB; color: #fff; }
+.cs-btn.phone { background: #111; color: #fff; }
+
+/* ═══ SCHEDULE MANAGE MODAL ═══ */
+.settle-section { margin-bottom: 18px; }
+.settle-section-title { font-size: 13px; font-weight: 800; color: #111; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; }
+
+/* ═══ TOAST ═══ */
+.toast {
+  position: absolute; bottom: 90px; left: 20px; right: 20px;
+  background: #111; color: #fff; border-radius: 10px; padding: 13px 16px;
+  font-size: 14px; font-weight: 600; text-align: center;
+  z-index: 300; opacity: 0; transform: translateY(10px);
+  transition: all 0.3s ease; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="phone-wrap">
+  <div class="phone-hint">▶ 하단 '무엇이 궁금하신가요?' 버튼을 눌러 시작하세요</div>
+  <div class="phone" id="phone">
+
+    <!-- STATUS BAR -->
+    <div class="sbar">
+      <span style="font-weight:700">8:00</span>
+      <div class="sbar-right">
+        <span class="sbar-icons">●●●</span>
+        <span style="font-size:11px;font-weight:700">5G</span>
+        <span style="font-size:11px">🔋85</span>
+      </div>
+    </div>
+
+    <!-- ═════════════════ SCREENS ═════════════════ -->
+    <div class="screens" id="screens">
+
+      <!-- ══ HOME ══ -->
+      <div class="screen active screen-pad" id="sc-home">
+        <div class="ah">
+          <div class="ah-title">홈<em>.</em></div>
+          <div class="ah-icons" id="home-ah-icons">
+            <button class="icon-btn" id="home-cs-btn" onclick="openCsModal()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+            <button class="icon-btn" id="home-bell-btn" onclick="navTo('sc-notif')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="badge-red"></div></button>
+          </div>
+        </div>
+        <div class="ship-sel" id="home-ship-sel">챙짱 1호 챙짱 1호 챙짱 1호 챙짱 1호 <svg width="12" height="8" fill="none" stroke="#888" stroke-width="1.5" viewBox="0 0 12 8"><path d="M1 1l5 5 5-5"/></svg></div>
+        <div class="home-stats" id="home-stats">
+          <div class="stat-box"><div class="stat-num">0</div><div class="stat-label">오늘 예약</div></div>
+          <div class="stat-box"><div class="stat-num">0</div><div class="stat-label">내일 예약</div></div>
+          <div class="stat-box"><div class="stat-num">0</div><div class="stat-label">확정 대기</div></div>
+        </div>
+        <!-- Calendar -->
+        <div class="cal-wrap" id="home-cal">
+          <div class="cal-header">
+            <button class="cal-nav">‹</button>
+            <div class="cal-month">2026년 2월</div>
+            <button class="cal-nav">›</button>
+          </div>
+          <div class="cal-grid">
+            <div class="cal-dow">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div><div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow">토</div>
+            <div class="cal-day sun"></div><div class="cal-day"></div><div class="cal-day"></div><div class="cal-day today has-data" style="background:#2563EB;color:#fff">3</div><div class="cal-day has-data">4</div><div class="cal-day">5</div><div class="cal-day sat">6</div>
+            <div class="cal-day sun">7</div><div class="cal-day">8</div><div class="cal-day">9</div><div class="cal-day">10</div><div class="cal-day">11</div><div class="cal-day has-data">12</div><div class="cal-day sat">13</div>
+            <div class="cal-day sun">14</div><div class="cal-day">15</div><div class="cal-day">16</div><div class="cal-day">17</div><div class="cal-day">18</div><div class="cal-day">19</div><div class="cal-day sat has-data">20</div>
+            <div class="cal-day sun">21</div><div class="cal-day has-data">22</div><div class="cal-day">23</div><div class="cal-day">24</div><div class="cal-day">25</div><div class="cal-day">26</div><div class="cal-day sat">27</div>
+          </div>
+        </div>
+        <div class="sched-date-label">2026년 02월 03일(화요일)</div>
+        <div class="sched-card" id="sched-card-1">
+          <div class="sched-card-header">
+            <div><div class="sched-name">챙짱 1호 챙짱 1호 챙짱 1호</div><div class="sched-num" style="color:#888;font-size:12px">1번 · 갈치, 감성돔, 갑오징어 외 23종</div></div>
+            <button class="sched-preview-btn" onclick="openSchedModal()">미리보기</button>
+          </div>
+          <div class="sched-info">출발시간 <span>20:00 ~ 금일 21:00</span></div>
+          <div class="sched-info">출조명 <span style="font-size:11px;word-break:break-all">12312432542312312432542312...</span></div>
+          <div class="sched-counts" id="sched-counts">
+            <div class="sched-count-item"><div class="num">1건</div>예약확정</div>
+            <div class="sched-count-item"><div class="num red">0건</div>취소요청</div>
+            <div class="sched-count-item"><div class="num orange">0건</div>입금대기</div>
+            <div class="sched-count-item"><div class="num">0건</div>취소대기</div>
+            <div class="sched-count-item"><div class="num red">0건</div>취소완료</div>
+            <div class="sched-count-item"><div class="num orange">0건</div>예약완료</div>
+          </div>
+          <div class="sched-remaining">남은자리 <span id="remaining-seats">9</span></div>
+          <div class="sched-actions">
+            <button class="btn-ghost" onclick="openSchedModal()">일정상세</button>
+            <button class="btn-primary" onclick="navTo('sc-reservation')">예약관리</button>
+          </div>
+        </div>
+        <div class="sched-card">
+          <div class="sched-card-header">
+            <div><div class="sched-name">챙짱 1호 챙짱 1호 챙짱 1호</div><div class="sched-num" style="color:#888;font-size:12px">2번 · 광어</div></div>
+            <button class="sched-preview-btn">미리보기</button>
+          </div>
+          <div class="sched-info">출발시간 <span>05:00 ~ 06:00</span></div>
+          <div class="sched-remaining">남은자리 <span>3</span></div>
+          <div class="sched-actions">
+            <button class="btn-ghost">일정상세</button>
+            <button class="btn-primary" onclick="navTo('sc-reservation')">예약관리</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ SETTLEMENT ══ -->
+      <div class="screen screen-pad" id="sc-settle">
+        <div class="ah"><div class="ah-title">정산관리<em>.</em></div><div class="ah-icons"><button class="icon-btn" onclick="openCsModal()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button class="icon-btn" onclick="navTo('sc-notif')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="badge-red"></div></button></div></div>
+        <div class="ship-sel">황감자호 <svg width="12" height="8" fill="none" stroke="#888" stroke-width="1.5" viewBox="0 0 12 8"><path d="M1 1l5 5 5-5"/></svg></div>
+        <div class="date-range" id="settle-date-range">
+          <input class="date-input" value="2026. 02. 24" readonly>
+          <span style="color:#aaa">~</span>
+          <input class="date-input" value="2026. 02. 24" readonly>
+        </div>
+        <div class="cal-wrap" id="settle-cal">
+          <div class="cal-header">
+            <button class="cal-nav">‹</button>
+            <div class="cal-month">2026년 2월</div>
+            <button class="cal-nav">›</button>
+          </div>
+          <div class="cal-grid">
+            <div class="cal-dow">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div><div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow">토</div>
+            <div class="cal-day sun"></div><div class="cal-day"></div><div class="cal-day has-data">3<span class="cal-badge" style="font-size:8px;top:2px;right:1px">100</span></div><div class="cal-day">4<span class="cal-badge" style="font-size:8px;top:2px;right:1px">97</span></div><div class="cal-day">5</div><div class="cal-day">6</div><div class="cal-day sat">7</div>
+            <div class="cal-day sun">8</div><div class="cal-day">9</div><div class="cal-day">10</div><div class="cal-day">11</div><div class="cal-day">12</div><div class="cal-day">13</div><div class="cal-day sat">14</div>
+            <div class="cal-day sun">15</div><div class="cal-day">16</div><div class="cal-day">17</div><div class="cal-day">18</div><div class="cal-day">19</div><div class="cal-day">20</div><div class="cal-day sat">21</div>
+            <div class="cal-day sun">22</div><div class="cal-day">23</div><div class="cal-day selected">24<div style="font-size:9px;color:#2563EB;font-weight:700">97원</div></div><div class="cal-day">25</div><div class="cal-day">26</div><div class="cal-day">27</div><div class="cal-day sat">28</div>
+          </div>
+        </div>
+        <div class="settle-list-header" id="settle-list-header">
+          <div class="settle-list-title">정산목록</div>
+          <button class="excel-btn" id="excel-btn" onclick="showToast('엑셀 파일을 다운로드했습니다')">📊 엑셀로 다운로드</button>
+        </div>
+        <div class="settle-card" id="settle-card-1">
+          <div class="settle-date">정산예정일 2026. 02. 24</div>
+          <div class="settle-amount">97원</div>
+          <div class="settle-row">최종 지급액 <span style="color:#2563EB;font-weight:800">97원</span></div>
+          <div class="settle-row">총 결제수 <span>1건</span></div>
+          <div class="settle-row">수수료 <span style="color:#EF4444">-3원</span></div>
+          <div class="settle-row">정산 금액 <span>100원</span></div>
+          <button class="settle-detail-btn" onclick="showToast('상세 내역을 불러오는 중...')">상세 내역 보기</button>
+        </div>
+      </div>
+
+      <!-- ══ RESERVATION ══ -->
+      <div class="screen screen-pad" id="sc-reservation">
+        <div class="ah"><div class="ah-title">예약관리<em>.</em></div><div class="ah-icons"><button class="icon-btn" onclick="openCsModal()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button class="icon-btn" onclick="navTo('sc-notif')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="badge-red"></div></button></div></div>
+        <div class="ship-sel">황감자호 <svg width="12" height="8" fill="none" stroke="#888" stroke-width="1.5" viewBox="0 0 12 8"><path d="M1 1l5 5 5-5"/></svg></div>
+        <input class="res-search" placeholder="예약자명, 예약번호로 검색해 주세요." id="res-search">
+        <div class="cal-wrap" id="res-cal">
+          <div class="cal-header"><button class="cal-nav">‹</button><div class="cal-month">2026년 2월</div><button class="cal-nav">›</button></div>
+          <div class="cal-grid">
+            <div class="cal-dow">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div><div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow">토</div>
+            <div class="cal-day sun"></div><div class="cal-day"></div><div class="cal-day">2</div><div class="cal-day today" style="background:#2563EB;color:#fff">3</div><div class="cal-day">4</div><div class="cal-day">5</div><div class="cal-day sat">6</div>
+            <div class="cal-day sun">7</div><div class="cal-day">8</div><div class="cal-day">9</div><div class="cal-day">10</div><div class="cal-day">11</div><div class="cal-day">12</div><div class="cal-day sat">13</div>
+            <div class="cal-day sun">14</div><div class="cal-day">15</div><div class="cal-day">16</div><div class="cal-day">17</div><div class="cal-day">18</div><div class="cal-day">19</div><div class="cal-day sat has-data" onclick="this.classList.toggle('selected')">21<span class="cal-badge">1건</span></div>
+            <div class="cal-day sun">22</div><div class="cal-day has-data" onclick="this.classList.toggle('selected')">22<span class="cal-badge">1건</span></div><div class="cal-day">23</div><div class="cal-day">24</div><div class="cal-day">25</div><div class="cal-day">26</div><div class="cal-day sat has-data" onclick="this.classList.toggle('selected')">28<span class="cal-badge">1건</span></div>
+          </div>
+        </div>
+        <div id="res-tabs-wrap">
+          <div class="res-summary">예약 <span>84</span>개 / <span>87</span>명</div>
+          <div class="res-tabs" id="res-tabs">
+            <button class="res-tab active" onclick="selectResTab(this,'전체')">전체 ✓</button>
+            <button class="res-tab" onclick="selectResTab(this,'예약대기')">예약대기</button>
+            <button class="res-tab" onclick="selectResTab(this,'입금대기')">입금대기</button>
+            <button class="res-tab" onclick="selectResTab(this,'예약완료')">예약완료</button>
+          </div>
+        </div>
+        <div id="res-list">
+          <div class="res-card" id="res-card-1">
+            <div class="res-card-header"><div class="res-ship">황감자호</div><div class="res-status status-complete">예약완료</div></div>
+            <div class="res-row">낚시명 <span>1</span></div>
+            <div class="res-row">예약번호 <a href="#">20260228-000014</a></div>
+            <div class="res-row">예약자명 <span>ㅈㄹ</span></div>
+            <div class="res-row">결제일 <span>2026-02-23 11:30:06</span></div>
+            <div class="res-row">전화번호 <span>01012340101</span></div>
+            <div class="res-row">인원 <span>대인 1명 / 소인 0명</span></div>
+            <div class="res-row">결제구분 <span>간편결제(네이버)</span></div>
+            <div class="res-row">결제금액 <span style="color:#2563EB;font-weight:800">100원</span></div>
+            <button class="res-action red" id="res-cancel-btn" onclick="showToast('예약이 취소되었습니다')">예약취소</button>
+          </div>
+          <div class="res-card">
+            <div class="res-card-header"><div class="res-ship">황감자호</div><div class="res-status status-cancel">취소완료</div></div>
+            <div class="res-row">낚시명 <span>갈치만</span></div>
+            <div class="res-row">예약번호 <a href="#">20260224-000001</a></div>
+            <div class="res-row">예약자명 <span>김채린</span></div>
+            <div class="res-row">인원 <span>대인 1명 / 소인 0명</span></div>
+            <div class="res-row">결제구분 <span>직접입금</span></div>
+            <div class="res-row">결제금액 <span>100원</span></div>
+            <button class="res-action" onclick="showToast('취소 사유를 확인합니다')">취소사유 보기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ FISHING REPORT ══ -->
+      <div class="screen screen-pad" id="sc-fishing">
+        <div class="ah"><div class="ah-title">조황관리<em>.</em></div><div class="ah-icons"><button class="icon-btn" onclick="openCsModal()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button class="icon-btn" onclick="navTo('sc-notif')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="badge-red"></div></button></div></div>
+        <div class="ship-sel">황감자호 <svg width="12" height="8" fill="none" stroke="#888" stroke-width="1.5" viewBox="0 0 12 8"><path d="M1 1l5 5 5-5"/></svg></div>
+        <input class="fr-search form-input" placeholder="조황 내용이나 제목을 검색해 주세요.">
+        <div class="fr-count">조황 <span>7</span> 개</div>
+        <div class="fr-card" id="fr-card-1">
+          <div class="fr-card-header">
+            <div class="fr-img">🐟</div>
+            <div class="fr-meta">
+              <div class="fr-title">조황 테스트</div>
+              <div class="fr-fish">갈치, 감성돔, 갑오징어 외 23종</div>
+              <div class="fr-date">등록일 · 2025년 12월 18일(목)</div>
+              <div class="fr-views">조회수 7</div>
+            </div>
+          </div>
+          <div class="fr-card-actions">
+            <button class="fr-btn" onclick="showToast('조황 미리보기')">미리보기</button>
+            <button class="fr-btn" onclick="openFishingRegModal()">수정</button>
+            <button class="fr-btn del" onclick="showToast('삭제되었습니다')">삭제</button>
+          </div>
+        </div>
+        <div class="fr-card">
+          <div class="fr-card-header">
+            <div class="fr-img">🦑</div>
+            <div class="fr-meta">
+              <div class="fr-title">조황테스트 조황테스트 조황...</div>
+              <div class="fr-fish">갈치</div>
+              <div class="fr-date">등록일 · 2025년 12월 18일(목)</div>
+              <div class="fr-views">조회수 12</div>
+            </div>
+          </div>
+          <div class="fr-card-actions">
+            <button class="fr-btn">미리보기</button>
+            <button class="fr-btn">수정</button>
+            <button class="fr-btn del">삭제</button>
+          </div>
+        </div>
+      </div>
+      <div class="fab-wrap" id="fab-fishing" style="display:none">
+        <button class="fab" onclick="openFishingRegModal()">조황 등록 <span style="font-size:18px">+</span></button>
+      </div>
+
+      <!-- ══ NOTICE MGMT ══ -->
+      <div class="screen screen-pad" id="sc-notice">
+        <div class="ah"><div class="ah-title">공지관리<em>.</em></div><div class="ah-icons"><button class="icon-btn" onclick="openCsModal()"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button class="icon-btn" onclick="navTo('sc-notif')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="badge-red"></div></button></div></div>
+        <div class="ship-sel">황감자호 <svg width="12" height="8" fill="none" stroke="#888" stroke-width="1.5" viewBox="0 0 12 8"><path d="M1 1l5 5 5-5"/></svg></div>
+        <div class="notice-item"><div><div class="notice-title-text">ㅠㅠㅠㅠ</div><div class="notice-period">상시</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="notice-item"><div><div class="notice-title-text">충호</div><div class="notice-period">상시</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="notice-item"><div><div class="notice-title-text">테스트</div><div class="notice-period">상시</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="notice-item" id="notice-item-1"><div><div class="notice-title-text">1</div><div class="notice-period">2026.01.16~2026.04.16</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+        <div class="notice-item"><div><div class="notice-title-text">2</div><div class="notice-period">2026.01.16~2026.04.16</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+      <div class="fab-wrap" id="fab-notice" style="display:none">
+        <button class="fab" id="notice-fab-btn" onclick="openNoticeRegModal()">공지 등록 <span style="font-size:18px">+</span></button>
+      </div>
+
+      <!-- ══ NOTIFICATION ══ -->
+      <div class="screen screen-pad" id="sc-notif">
+        <div class="ah"><div class="ah-title">알림<em>.</em></div></div>
+        <div class="notif-item notif-unread" id="notif-unread-1">
+          <div class="notif-icon blue">📅</div>
+          <div class="notif-content"><div class="notif-title">새 예약이 도착했어요</div><div class="notif-desc">황감자호에 김*린님이 2026.03.05(목) 갈치낚시를 예약했습니다. 대인 2명, 결제금액 80,000원</div><div class="notif-time">방금 전</div></div>
+        </div>
+        <div class="notif-item notif-unread" id="notif-unread-2">
+          <div class="notif-icon orange">⚠️</div>
+          <div class="notif-content"><div class="notif-title">예약 취소 요청이 있어요</div><div class="notif-desc">이*수님이 2026.03.02(월) 예약을 취소 요청했습니다. 취소 사유를 확인하고 처리해주세요.</div><div class="notif-time">10분 전</div></div>
+        </div>
+        <div class="notif-item notif-unread">
+          <div class="notif-icon green">💰</div>
+          <div class="notif-content"><div class="notif-title">정산이 완료됐어요</div><div class="notif-desc">2026년 2월 24일 정산금액 97,000원이 등록된 계좌로 지급될 예정입니다.</div><div class="notif-time">1시간 전</div></div>
+        </div>
+        <div class="notif-item" id="notif-list">
+          <div class="notif-icon blue">🐟</div>
+          <div class="notif-content"><div class="notif-title">조황 등록을 잊지 마세요!</div><div class="notif-desc">어제 출조한 일정의 조황 등록이 아직 안 됐어요. 조황을 등록하면 예약객 유치에 도움이 됩니다.</div><div class="notif-time">어제</div></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-icon red">📢</div>
+          <div class="notif-content"><div class="notif-title">공지사항</div><div class="notif-desc">어바웃피싱 앱이 업데이트되었습니다. 새로운 기능을 확인해보세요.</div><div class="notif-time">2일 전</div></div>
+        </div>
+        <div style="text-align:center;padding:20px;color:#ccc;font-size:13px">모든 알림을 확인했습니다</div>
+      </div>
+
+    </div><!-- /screens -->
+
+    <!-- ═════════════════ MODALS ═════════════════ -->
+
+    <!-- Schedule Manage Modal -->
+    <div class="modal-backdrop" id="sched-modal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-hdr"><div class="modal-hdr-title">일정관리</div><button class="modal-close-btn" onclick="closeModal('sched-modal')">✕</button></div>
+        <div class="form-sec">
+          <label class="form-lbl">선박/낚시터</label>
+          <div style="font-size:13px;color:#888;padding:8px 12px;border:1.5px solid #eee;border-radius:8px">챙짱 1호 챙짱 1호 챙짱 1호 챙짱 1호</div>
+        </div>
+        <div class="section-divider" style="margin:0 -20px 16px"></div>
+        <div class="settle-section-title">기본정보</div>
+        <div class="form-sec"><label class="form-lbl">낚시명</label><input class="form-input" value="1"></div>
+        <div class="section-divider" style="margin:0 -20px 16px"></div>
+        <div class="settle-section-title">출조정보</div>
+        <div class="form-sec">
+          <label class="form-lbl">남은자리</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input class="form-input" type="number" value="9" id="seats-input" style="width:100px"> <span style="font-size:14px;color:#555">명</span>
+          </div>
+        </div>
+        <div class="form-sec">
+          <label class="form-lbl">출조일자</label>
+          <input class="form-input" value="26년 02월 03일 (화)" readonly>
+        </div>
+        <div class="form-sec">
+          <label class="form-lbl">출조시간</label>
+          <input class="form-input" value="20:00 ~ 21:00" readonly>
+        </div>
+        <div class="section-divider" style="margin:0 -20px 16px"></div>
+        <div class="settle-section-title">대인요금</div>
+        <div class="form-sec"><label class="form-lbl">기본 요금</label><div style="display:flex;align-items:center;gap:8px"><input class="form-input" type="number" value="100"> <span style="font-size:14px;color:#555">원</span></div></div>
+        <div class="btn-row" id="sched-modal-btns">
+          <button class="btn-cancel" onclick="showToast('일정이 삭제되었습니다');closeModal('sched-modal')">삭제하기</button>
+          <button class="btn-submit" id="sched-save-btn" onclick="saveSchedule()">저장하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notice Registration Modal -->
+    <div class="modal-backdrop" id="notice-reg-modal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-hdr"><div class="modal-hdr-title">공지 등록</div><button class="modal-close-btn" onclick="closeModal('notice-reg-modal')">✕</button></div>
+        <div class="form-sec" id="nm-ship">
+          <label class="form-lbl">선박/낚시터</label>
+          <select class="form-select"><option>황감자호</option></select>
+        </div>
+        <div class="form-sec" id="nm-exposure">
+          <div class="row-between"><label class="form-lbl" style="margin:0">공지 노출</label><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+        <div class="form-sec" id="nm-period">
+          <div class="row-between" style="margin-bottom:8px"><label class="form-lbl" style="margin:0">공지 기간</label><label style="font-size:12px;color:#555;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"> 상시노출</label></div>
+          <div class="period-chips">
+            <button class="p-chip sel" onclick="selectChip(this)">3개월</button>
+            <button class="p-chip" onclick="selectChip(this)">6개월</button>
+            <button class="p-chip" onclick="selectChip(this)">1년</button>
+            <button class="p-chip" onclick="selectChip(this)">📅</button>
+          </div>
+          <div style="font-size:12px;color:#2563EB;font-weight:600;padding:8px 12px;background:#EFF6FF;border-radius:8px;">기간을 선택해 주세요</div>
+        </div>
+        <div class="form-sec" id="nm-title">
+          <label class="form-lbl">공지 제목 (최대 20자)</label>
+          <input class="form-input" id="nm-title-input" placeholder="제목을 입력해 주세요." maxlength="20" oninput="updateCount(this,'nm-title-count',20)">
+          <div class="char-hint"><span id="nm-title-count">0</span> / 20</div>
+        </div>
+        <div class="form-sec" id="nm-content">
+          <label class="form-lbl">공지 내용 (최대 500자)</label>
+          <textarea class="form-input" rows="4" id="nm-content-input" placeholder="내용을 입력해 주세요." maxlength="500" oninput="updateCount(this,'nm-content-count',500)"></textarea>
+          <div class="char-hint"><span id="nm-content-count">0</span> / 500</div>
+        </div>
+        <button class="btn-submit" id="nm-submit-btn" onclick="registerNotice()" style="width:100%;margin-top:4px">등록하기</button>
+      </div>
+    </div>
+
+    <!-- Fishing Report Registration Modal -->
+    <div class="modal-backdrop" id="fishing-reg-modal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-hdr"><div class="modal-hdr-title">조황 등록</div><button class="modal-close-btn" onclick="closeModal('fishing-reg-modal')">✕</button></div>
+        <div class="form-sec" id="fr-date-sec">
+          <label class="form-lbl">조황일</label>
+          <div class="cal-wrap">
+            <div class="cal-header"><button class="cal-nav">‹</button><div class="cal-month">2026년 2월</div><button class="cal-nav">›</button></div>
+            <div class="cal-grid" style="font-size:12px">
+              <div class="cal-dow">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div><div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow">토</div>
+              <div class="cal-day sun"></div><div class="cal-day">2</div><div class="cal-day">3</div><div class="cal-day">4</div><div class="cal-day">5</div><div class="cal-day">6</div><div class="cal-day sat">7</div>
+              <div class="cal-day sun">8</div><div class="cal-day">9</div><div class="cal-day">10</div><div class="cal-day">11</div><div class="cal-day">12</div><div class="cal-day">13</div><div class="cal-day sat">14</div>
+              <div class="cal-day sun">15</div><div class="cal-day">16</div><div class="cal-day">17</div><div class="cal-day">18</div><div class="cal-day">19</div><div class="cal-day">20</div><div class="cal-day sat">21</div>
+              <div class="cal-day sun">22</div><div class="cal-day">23</div><div class="cal-day">24</div><div class="cal-day today selected" style="background:#EFF6FF;color:#2563EB;border:1.5px solid #2563EB;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;margin:auto">25</div><div class="cal-day">26</div><div class="cal-day">27</div><div class="cal-day sat">28</div>
+            </div>
+          </div>
+        </div>
+        <div class="form-sec" id="fr-fish-sec">
+          <label class="form-lbl">어종</label>
+          <div class="fish-grid">
+            <button class="fish-tag" onclick="toggleFish(this)">가자미</button>
+            <button class="fish-tag sel" onclick="toggleFish(this)">갈치</button>
+            <button class="fish-tag" onclick="toggleFish(this)">감성돔</button>
+            <button class="fish-tag" onclick="toggleFish(this)">갑오징어</button>
+            <button class="fish-tag" onclick="toggleFish(this)">고등어</button>
+            <button class="fish-tag sel" onclick="toggleFish(this)">광어</button>
+            <button class="fish-tag" onclick="toggleFish(this)">낙지</button>
+            <button class="fish-tag" onclick="toggleFish(this)">노래미</button>
+            <button class="fish-tag" onclick="toggleFish(this)">농어</button>
+            <button class="fish-tag" onclick="toggleFish(this)">대구</button>
+            <button class="fish-tag" onclick="toggleFish(this)">도다리</button>
+            <button class="fish-tag" onclick="toggleFish(this)">문어</button>
+            <button class="fish-tag" onclick="toggleFish(this)">민어</button>
+            <button class="fish-tag" onclick="toggleFish(this)">방어</button>
+            <button class="fish-tag" onclick="toggleFish(this)">백조기</button>
+            <button class="fish-tag" onclick="toggleFish(this)">오징어</button>
+            <button class="fish-tag" onclick="toggleFish(this)">주꾸미</button>
+            <button class="fish-tag" onclick="toggleFish(this)">참돔</button>
+          </div>
+        </div>
+        <div class="form-sec" id="fr-img-sec">
+          <label class="form-lbl">조황 이미지 <span style="font-size:11px;color:#aaa;font-weight:400">최대 30장까지 등록 가능합니다.</span></label>
+          <div class="img-upload-box"><span style="font-size:22px;color:#ccc">🖼</span><span class="count">0/30</span></div>
+        </div>
+        <div class="form-sec" id="fr-title-sec">
+          <label class="form-lbl">조황 제목 (최대 20자)</label>
+          <input class="form-input" value="왕감자호 조황입니다!" maxlength="20" oninput="updateCount(this,'fr-title-cnt',20)">
+          <div class="char-hint"><span id="fr-title-cnt">11</span> / 20</div>
+        </div>
+        <div class="form-sec">
+          <label class="form-lbl">조황 내용 입력(선택)</label>
+          <textarea class="form-input" rows="3" placeholder="조황 내용을 입력해 주세요." oninput="updateCount(this,'fr-content-cnt',500)"></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn-cancel" onclick="closeModal('fishing-reg-modal')">등록취소</button>
+          <button class="btn-submit" id="fr-submit-btn" onclick="registerFishing()">조황등록</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer Service Modal -->
+    <div class="modal-backdrop" id="cs-modal" style="align-items:center">
+      <div class="modal-sheet modal-center" style="margin:0 20px;border-radius:20px;padding:28px 20px 24px">
+        <div class="modal-hdr" style="margin-bottom:0"><div class="modal-hdr-title">고객문의</div><button class="modal-close-btn" onclick="closeModal('cs-modal')">✕</button></div>
+        <div class="cs-body">
+          <div class="cs-avatar">
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="50" cy="50" r="50" fill="#EFF6FF"/>
+              <circle cx="50" cy="38" r="16" fill="#93C5FD"/>
+              <path d="M18 85c0-17.7 14.3-32 32-32s32 14.3 32 32" fill="#BFDBFE"/>
+              <circle cx="50" cy="38" r="10" fill="#2563EB"/>
+              <circle cx="46" cy="36" r="2" fill="#fff"/>
+            </svg>
+          </div>
+          <div class="cs-title">서비스 이용 중<br>불편을 겪고 계시다면!</div>
+          <div style="font-size:13px;color:#888;margin-top:6px;margin-bottom:2px">평일 09:00 ~ 18:00 (점심 12:00~13:00)</div>
+        </div>
+        <button class="cs-btn kakao" onclick="showToast('채널톡으로 연결합니다');closeModal('cs-modal')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>채널톡 문의하기</button>
+        <button class="cs-btn phone" onclick="window.location.href='tel:02-722-0365'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>고객센터 전화 · 02-722-0365</button>
+      </div>
+    </div>
+
+    <!-- ═════════════════ BOTTOM NAV ═════════════════ -->
+    <div class="bnav" id="bnav">
+      <div class="bn active" id="bn-home" onclick="navTo('sc-home')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>홈
+      </div>
+      <div class="bn" id="bn-settle" onclick="navTo('sc-settle')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>정산관리
+      </div>
+      <div class="bn" id="bn-reservation" onclick="navTo('sc-reservation')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>예약관리
+      </div>
+      <div class="bn" id="bn-fishing" onclick="navTo('sc-fishing')">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4"/><circle cx="9" cy="19" r="1"/><circle cx="20" cy="19" r="1"/></svg>조황관리
+      </div>
+      <div class="bn" id="bn-notice" onclick="navTo('sc-notice')" style="position:relative">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <div class="badge-red"></div>공지관리
+      </div>
+    </div>
+
+    <!-- ═════════════════ TUTORIAL SYSTEM ═════════════════ -->
+
+    <!-- Floating tutorial button -->
+    <div class="tut-fab" id="tut-fab">
+      <button class="tut-fab-btn" onclick="openTutMenu()">
+        <div class="tut-fab-avatar">👩</div>
+        무엇이 궁금하신가요?
+      </button>
+    </div>
+
+    <!-- Tutorial menu backdrop -->
+    <div class="tut-menu-backdrop" id="tut-menu-bd" onclick="closeTutMenu()"></div>
+
+    <!-- Tutorial menu -->
+    <div class="tut-menu" id="tut-menu">
+      <button class="tut-menu-close" onclick="closeTutMenu()">✕</button>
+      <div class="tut-menu-q">무엇이<br>궁금하신가요?</div>
+
+      <div class="tut-mi" onclick="startTut('reservation_check')">
+        <div class="tut-mi-left"><div class="tut-mi-icon" style="background:#EFF6FF">📅</div><span class="tut-mi-text">날짜별로 예약 확인</span></div>
+        <svg width="8" height="14" fill="none" stroke="#ccc" stroke-width="2" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>
+      </div>
+      <div class="tut-mi" onclick="startTut('schedule')">
+        <div class="tut-mi-left"><div class="tut-mi-icon" style="background:#F0FDF4">🗓</div><span class="tut-mi-text">일정(상품) 관리하기</span></div>
+        <svg width="8" height="14" fill="none" stroke="#ccc" stroke-width="2" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>
+      </div>
+      <div class="tut-mi" onclick="startTut('reservation_manage')">
+        <div class="tut-mi-left"><div class="tut-mi-icon" style="background:#FFFBEB">📋</div><span class="tut-mi-text">예약 관리하기</span></div>
+        <svg width="8" height="14" fill="none" stroke="#ccc" stroke-width="2" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>
+      </div>
+      <div class="tut-mi" onclick="startTut('fishing')">
+        <div class="tut-mi-left"><div class="tut-mi-icon" style="background:#F0FDF4">🐟</div><span class="tut-mi-text">조황 등록/관리 하기</span></div>
+        <svg width="8" height="14" fill="none" stroke="#ccc" stroke-width="2" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>
+      </div>
+      <div class="tut-mi" onclick="startTut('notice')">
+        <div class="tut-mi-left"><div class="tut-mi-icon" style="background:#F5F3FF">📢</div><span class="tut-mi-text">공지 등록/관리 하기 <span class="tut-mi-badge">신규</span></span></div>
+        <svg width="8" height="14" fill="none" stroke="#ccc" stroke-width="2" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>
+      </div>
+      <div class="tut-mi" onclick="startTut('settle')">
+        <div class="tut-mi-left"><div class="tut-mi-icon" style="background:#FEF2F2">💰</div><span class="tut-mi-text">정산 확인하기</span></div>
+        <svg width="8" height="14" fill="none" stroke="#ccc" stroke-width="2" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>
+      </div>
+      <div class="tut-mi" onclick="startTut('notification')">
+        <div class="tut-mi-left"><div class="tut-mi-icon" style="background:#FFF7ED">🔔</div><span class="tut-mi-text">알림 확인하기</span></div>
+        <svg width="8" height="14" fill="none" stroke="#ccc" stroke-width="2" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>
+      </div>
+      <div class="tut-mi" onclick="closeTutMenu();openCsModal()">
+        <div class="tut-mi-left"><div class="tut-mi-icon" style="background:#f8f8f8">🙋</div><span class="tut-mi-text" style="color:#888">원하는게 없어요.</span></div>
+        <svg width="8" height="14" fill="none" stroke="#ccc" stroke-width="2" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg>
+      </div>
+    </div>
+
+    <!-- Tutorial Overlay: 마스크(어두운 배경)만 담당 -->
+    <div class="tut-overlay" id="tut-overlay">
+      <div class="tut-progress"><div class="tut-progress-fill" id="tut-prog"></div></div>
+      <div class="tut-mask" id="tut-mask" onclick="nextStep()"></div>
+    </div>
+
+    <!-- tut-hl: overlay 밖에 배치 → z-index 200 으로 모달 위에 렌더 -->
+    <div class="tut-hl" id="tut-hl"></div>
+
+    <!-- tut-tip: overlay 밖에 배치 → z-index 201 -->
+    <div class="tut-tip" id="tut-tip">
+      <div class="tut-step-lbl" id="tut-lbl"></div>
+      <div class="tut-step-title" id="tut-title"></div>
+      <div class="tut-step-desc" id="tut-desc"></div>
+      <div class="tut-actions">
+        <div class="tut-dots" id="tut-dots"></div>
+        <div class="tut-btns">
+          <button class="tut-skip" onclick="exitTut()">건너뛰기</button>
+          <button class="tut-next" id="tut-next-btn" onclick="nextStep()">다음 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Complete Screen -->
+    <div class="complete-screen" id="comp-screen">
+      <div class="comp-icon" id="comp-icon">🎉</div>
+      <div class="comp-title" id="comp-title">완료!</div>
+      <div class="comp-desc" id="comp-desc">튜토리얼이 완료되었습니다.</div>
+      <button class="comp-btn" onclick="goOtherTut()">다른 기능 알아보기</button>
+      <button class="comp-more" onclick="exitComp()">앱으로 돌아가기</button>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+  </div><!-- /phone -->
+</div>
+
+<script>
+// ═══════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════
+const screenMap = {
+  'sc-home': 'bn-home',
+  'sc-settle': 'bn-settle',
+  'sc-reservation': 'bn-reservation',
+  'sc-fishing': 'bn-fishing',
+  'sc-notice': 'bn-notice',
+  'sc-notif': null,
+};
+
+const fabMap = {
+  'sc-fishing': 'fab-fishing',
+  'sc-notice': 'fab-notice',
+};
+
+function navTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.bn').forEach(b => b.classList.remove('active'));
+  Object.values(fabMap).forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; });
+
+  const sc = document.getElementById(screenId);
+  if(sc) sc.classList.add('active');
+  const bnId = screenMap[screenId];
+  if(bnId) document.getElementById(bnId)?.classList.add('active');
+  const fabId = fabMap[screenId];
+  if(fabId) { const fab = document.getElementById(fabId); if(fab) fab.style.display = 'flex'; }
+
+  // Scroll to top
+  if(sc) sc.scrollTop = 0;
+}
+
+// ═══════════════════════════════════
+// MODALS
+// ═══════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openCsModal() { openModal('cs-modal'); }
+function openSchedModal() { openModal('sched-modal'); }
+function openNoticeRegModal() { openModal('notice-reg-modal'); }
+function openFishingRegModal() { openModal('fishing-reg-modal'); }
+
+function saveSchedule() {
+  const seats = document.getElementById('seats-input').value;
+  document.getElementById('remaining-seats').textContent = seats;
+  closeModal('sched-modal');
+  showToast('일정이 저장되었습니다 ✓');
+}
+
+function registerNotice() {
+  closeModal('notice-reg-modal');
+  showToast('공지가 등록되었습니다 ✓');
+}
+
+function registerFishing() {
+  closeModal('fishing-reg-modal');
+  showToast('조황이 등록되었습니다 ✓');
+}
+
+function selectResTab(el, label) {
+  document.querySelectorAll('.res-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function selectChip(el) {
+  el.closest('.period-chips').querySelectorAll('.p-chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function toggleFish(el) { el.classList.toggle('sel'); }
+
+function updateCount(el, countId, max) {
+  document.getElementById(countId).textContent = el.value.length;
+}
+
+// ═══════════════════════════════════
+// TUTORIAL MENU
+// ═══════════════════════════════════
+function openTutMenu() {
+  document.getElementById('tut-menu-bd').classList.add('open');
+  document.getElementById('tut-menu').classList.add('open');
+}
+function closeTutMenu() {
+  document.getElementById('tut-menu-bd').classList.remove('open');
+  document.getElementById('tut-menu').classList.remove('open');
+}
+
+// ═══════════════════════════════════
+// TUTORIAL DEFINITIONS
+// ═══════════════════════════════════
+const TUTORIALS = {
+
+  reservation_check: {
+    title: '날짜별로 예약 확인',
+    emoji: '📅',
+    completeMemo: '이제 날짜를 탭하면 해당 날짜의 예약을 바로 확인할 수 있어요!',
+    steps: [
+      // 비모달 스텝들만 — 예약관리 탭 전체를 둘러봄
+      { title: '예약관리 탭을 선택하세요', desc: '하단 메뉴에서 예약관리 탭을 탭합니다. 달력과 함께 예약 현황을 한눈에 볼 수 있어요.', screen: 'sc-reservation', target: '#bn-reservation', side: 'top' },
+      { title: '달력에서 날짜를 확인하세요', desc: '파란 점이 있는 날짜는 예약이 있는 날이에요. 날짜 위 숫자는 예약 건수이며, 탭하면 해당 날짜로 필터링됩니다.', screen: 'sc-reservation', target: '#res-cal', side: 'bottom' },
+      { title: '상태 필터로 분류하세요', desc: "예약대기 · 입금대기 · 예약완료 탭으로 상태별 예약을 구분해 볼 수 있어요. '전체'는 모든 예약을 한번에 보여줍니다.", screen: 'sc-reservation', target: '#res-tabs', side: 'bottom' },
+      { title: '예약 카드에서 상세 정보를 확인하세요', desc: '각 카드에서 예약자명, 연락처, 인원, 결제금액, 결제방법을 바로 확인할 수 있습니다. 예약번호를 탭하면 상세 내역으로 이동해요.', screen: 'sc-reservation', target: '#res-card-1', side: 'bottom' },
+    ]
+  },
+
+  schedule: {
+    title: '일정(상품) 관리하기',
+    emoji: '🗓',
+    completeMemo: '남은자리를 수시로 업데이트해 오버부킹을 방지하세요!',
+    steps: [
+      { title: '홈 화면의 일정 카드를 확인하세요', desc: '홈 화면에 오늘의 출조 일정이 카드 형태로 표시됩니다. 예약 현황, 남은자리, 출발시간을 바로 확인할 수 있어요.', screen: 'sc-home', target: '#sched-card-1', side: 'top' },
+      { title: '예약 현황 수치를 확인하세요', desc: '예약확정 · 취소요청 · 입금대기 · 취소완료 · 예약완료 건수가 표시됩니다. 빨간 숫자는 즉시 처리가 필요한 항목이에요.', screen: 'sc-home', target: '#sched-counts', side: 'bottom' },
+      // "버튼을 눌러보세요" 스텝: modal 없음
+      { title: "'일정상세' 버튼을 눌러보세요", desc: "'일정상세' 버튼을 누르면 남은자리 수, 출발시간, 요금 등을 수정할 수 있는 화면이 열립니다.", screen: 'sc-home', target: '#sched-card-1 .sched-actions', side: 'top', scrollIntoView: true },
+      // 이후 스텝부터는 모달이 열린 상태로 안내
+      { title: '남은자리 수를 여기서 조정하세요', desc: '취소나 추가 예약이 생겼을 때 남은자리를 수정해주세요. 정확한 잔여석은 낚시객의 올바른 예약에 꼭 필요합니다.', screen: 'sc-home', target: '#seats-input', side: 'top', modal: 'sched-modal', scrollTarget: '#seats-input' },
+      { title: "'저장하기'로 마무리하세요", desc: "'저장하기' 버튼을 누르면 변경사항이 즉시 반영됩니다. 일정 자체를 삭제할 때는 '삭제하기' 버튼을 사용하세요.", screen: 'sc-home', target: '#sched-save-btn', side: 'top', modal: 'sched-modal', scrollTarget: '#sched-save-btn' },
+    ]
+  },
+
+  reservation_manage: {
+    title: '예약 관리하기',
+    emoji: '📋',
+    completeMemo: '빠른 예약 처리가 낚시객 만족도를 높입니다!',
+    steps: [
+      { title: '예약관리 탭으로 이동하세요', desc: '하단 예약관리 탭에서 전체 예약을 관리합니다. 검색창에서 예약자명이나 예약번호로 빠르게 찾을 수 있어요.', screen: 'sc-reservation', target: '#bn-reservation', side: 'top' },
+      { title: '예약 상태 배지를 확인하세요', desc: '예약완료(파랑) · 취소완료(빨강) · 이용완료(초록) · 예약대기(노랑) 등 색상 배지로 상태를 한눈에 구분합니다.', screen: 'sc-reservation', target: '#res-card-1 .res-card-header', side: 'bottom' },
+      { title: '결제 정보를 확인하세요', desc: '카드별로 결제구분(간편결제/직접입금), 결제금액, 인원을 확인할 수 있습니다. 직접입금이면 입금 확인 후 예약을 확정해야 해요.', screen: 'sc-reservation', target: '#res-card-1', side: 'top' },
+      { title: '필요시 예약취소를 처리하세요', desc: "불가피한 경우 '예약취소' 버튼을 누르세요. 취소 후 취소완료 상태로 변경되고 낚시객에게 알림이 전송됩니다.", screen: 'sc-reservation', target: '#res-cancel-btn', side: 'top', scrollIntoView: true },
+    ]
+  },
+
+  fishing: {
+    title: '조황 등록/관리 하기',
+    emoji: '🐟',
+    completeMemo: '조황을 꾸준히 등록하면 예약객 유치에 큰 도움이 됩니다!',
+    steps: [
+      { title: '조황관리 탭을 선택하세요', desc: '하단 메뉴의 조황관리 탭을 탭합니다. 지금까지 등록된 조황 목록을 확인할 수 있어요.', screen: 'sc-fishing', target: '#bn-fishing', side: 'top' },
+      { title: '기존 조황을 관리하세요', desc: "각 카드의 '미리보기', '수정', '삭제' 버튼으로 조황을 관리하세요. 조회수도 함께 확인할 수 있어요.", screen: 'sc-fishing', target: '#fr-card-1', side: 'bottom' },
+      // "버튼을 누르세요" 스텝: modal 없음 → 버튼만 하이라이트
+      { title: "'조황 등록 +' 버튼을 눌러보세요", desc: "하단의 '조황 등록 +' 버튼을 누르면 새 조황 등록 화면이 열립니다. 직접 눌러보거나 다음을 누르세요.", screen: 'sc-fishing', target: '#fab-fishing', side: 'top' },
+      // 이후: 모달 열린 상태에서 내부 안내
+      { title: '조황일과 어종을 선택하세요', desc: '달력에서 조황일을 선택하고, 해당 날짜에 잡힌 어종을 모두 탭해 선택해주세요. 다양한 어종일수록 낚시객의 관심이 높아집니다.', screen: 'sc-fishing', target: '#fr-fish-sec', side: 'bottom', modal: 'fishing-reg-modal', scrollTarget: '#fr-fish-sec' },
+      { title: '이미지를 추가하세요', desc: '잡은 물고기 사진을 등록하면 신뢰도가 크게 올라갑니다. 최대 30장까지 등록 가능해요.', screen: 'sc-fishing', target: '#fr-img-sec', side: 'bottom', modal: 'fishing-reg-modal', scrollTarget: '#fr-img-sec' },
+      { title: '제목 입력 후 조황 등록!', desc: "제목은 20자 이내로 핵심만 담아 작성하세요. 예: '왕감자호 갈치 30마리+ 대박 조황!'. 작성 완료 후 '조황등록' 버튼을 누르세요.", screen: 'sc-fishing', target: '#fr-submit-btn', side: 'top', modal: 'fishing-reg-modal', scrollTarget: '#fr-submit-btn' },
+    ]
+  },
+
+  notice: {
+    title: '공지 등록/관리 하기',
+    emoji: '📢',
+    completeMemo: '공지는 출조 전날 예약객에게 필수 정보를 전달하는 중요한 수단입니다!',
+    steps: [
+      { title: '공지관리 탭을 선택하세요', desc: '하단 메뉴의 공지관리 탭을 탭합니다. 등록된 공지 목록과 노출 상태를 한눈에 볼 수 있어요.', screen: 'sc-notice', target: '#bn-notice', side: 'top' },
+      { title: '토글로 공지 노출을 ON/OFF 하세요', desc: '각 공지 오른쪽 토글을 탭하면 노출을 켜고 끌 수 있습니다. 파란색이 노출 중, 회색이 비노출 상태예요.', screen: 'sc-notice', target: '#notice-item-1', side: 'bottom' },
+      // "버튼을 누르세요" 스텝: modal 없음
+      { title: "'공지 등록 +' 버튼을 눌러보세요", desc: "하단의 '공지 등록 +' 버튼을 누르면 공지 작성 화면이 열립니다. 직접 눌러보거나 다음을 누르세요.", screen: 'sc-notice', target: '#fab-notice', side: 'top' },
+      // 이후: 모달 열린 상태에서 내부 안내
+      { title: '선박 선택 & 노출 여부를 설정하세요', desc: '상단에서 공지를 등록할 선박을 선택한 후, 공지 노출 토글로 바로 노출 여부를 설정합니다.', screen: 'sc-notice', target: '#nm-ship', side: 'bottom', modal: 'notice-reg-modal', scrollTarget: '#nm-ship' },
+      { title: '공지 기간을 설정하세요', desc: '3개월 · 6개월 · 1년 중 선택하거나 달력 아이콘으로 직접 날짜를 지정할 수 있어요. 상시 노출이 필요하면 상시노출에 체크하세요.', screen: 'sc-notice', target: '#nm-period', side: 'bottom', modal: 'notice-reg-modal', scrollTarget: '#nm-period' },
+      { title: '제목과 내용을 입력하고 등록!', desc: '제목(최대 20자)과 내용(최대 500자)을 작성하세요. 집결지, 준비물, 금지사항 등 필수 정보를 담으세요. 완료 후 등록하기를 누릅니다.', screen: 'sc-notice', target: '#nm-submit-btn', side: 'top', modal: 'notice-reg-modal', scrollTarget: '#nm-submit-btn' },
+    ]
+  },
+
+  settle: {
+    title: '정산 확인하기',
+    emoji: '💰',
+    completeMemo: '정산 내역을 엑셀로 다운로드해 별도로 관리할 수 있습니다!',
+    steps: [
+      { title: '정산관리 탭을 선택하세요', desc: '하단 메뉴의 정산관리 탭을 탭합니다. 날짜별 정산 내역을 달력에서 확인할 수 있어요.', screen: 'sc-settle', target: '#bn-settle', side: 'top' },
+      { title: '날짜 범위를 설정하세요', desc: '조회 기간을 설정하면 해당 기간의 정산 목록이 표시됩니다. 달력에서 금액이 표시된 날짜를 탭해도 됩니다.', screen: 'sc-settle', target: '#settle-date-range', side: 'bottom' },
+      { title: '달력에서 정산 금액을 확인하세요', desc: '각 날짜 아래에 정산 예정금액이 표시됩니다. 선택된(파란 테두리) 날짜의 정산 상세가 아래 목록에 나타나요.', screen: 'sc-settle', target: '#settle-cal', side: 'bottom' },
+      { title: '정산 카드에서 내역을 확인하세요', desc: '총 결제수, 수수료(빨간색), 정산 금액, 최종 지급액을 확인할 수 있어요. 상세 내역 버튼으로 건별 내역도 볼 수 있습니다.', screen: 'sc-settle', target: '#settle-card-1', side: 'top' },
+      { title: '엑셀로 기록을 보관하세요', desc: "'엑셀로 다운로드' 버튼을 누르면 정산 내역을 파일로 저장할 수 있어요. 세금 신고나 회계 처리에 활용하세요.", screen: 'sc-settle', target: '#excel-btn', side: 'bottom' },
+    ]
+  },
+
+  notification: {
+    title: '알림 확인하기',
+    emoji: '🔔',
+    completeMemo: '알림을 꾸준히 확인하면 예약 처리가 늦어지지 않아요!',
+    steps: [
+      // 홈 화면 헤더의 벨 아이콘을 명확한 ID로 타겟
+      { title: '상단 알림 벨 아이콘을 탭하세요', desc: "홈 화면 오른쪽 상단 🔔 벨 아이콘을 탭하면 알림 화면으로 이동합니다. 빨간 점이 있으면 읽지 않은 알림이 있다는 신호예요.", screen: 'sc-home', target: '#home-bell-btn', side: 'bottom' },
+      { title: '알림 종류별로 구분하세요', desc: "📅 예약 알림(파랑) · ⚠️ 취소 알림(주황) · 💰 정산 알림(초록) · 📢 공지(빨강) 등 색상과 아이콘으로 종류를 구분할 수 있어요.", screen: 'sc-notif', target: '#notif-list', side: 'bottom' },
+      { title: '미읽음 알림을 먼저 처리하세요', desc: '제목 앞에 파란 점●이 있는 알림은 아직 읽지 않은 것이에요. 예약·취소 알림은 빠른 처리가 중요합니다. 늦은 처리는 예약 취소로 이어질 수 있어요.', screen: 'sc-notif', target: '#notif-unread-1', side: 'bottom' },
+    ]
+  },
+};
+
+// ═══════════════════════════════════
+// TUTORIAL ENGINE
+// ═══════════════════════════════════
+let activeTut = null;
+let currentStep = 0;
+
+function startTut(key) {
+  closeTutMenu();
+  activeTut = TUTORIALS[key];
+  currentStep = 0;
+  showStep();
+}
+
+function showStep() {
+  if(!activeTut) return;
+  const steps   = activeTut.steps;
+  const step    = steps[currentStep];
+  const isModal = !!step.modal;
+
+  // 1. 화면 이동
+  navTo(step.screen);
+
+  // 2. 모달 전환 처리 (같은 모달이면 유지, 다른/없으면 교체)
+  const prevModal = (currentStep > 0 ? activeTut.steps[currentStep - 1].modal : null) || null;
+  const curModal  = step.modal || null;
+  if(curModal !== prevModal) {
+    document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open','tut-active'));
+    if(curModal) setTimeout(() => { document.getElementById(curModal)?.classList.add('open','tut-active'); }, 180);
+  }
+
+  // 3. 오버레이 열기, 마스크는 항상 숨김
+  // ★ tut-mask를 숨기고 tut-hl의 box-shadow만으로 어두운 배경 처리
+  //   → 타겟 안 콘텐츠가 tut-hl(z:200)의 투명 배경을 통해 실제로 보임
+  document.getElementById('tut-overlay').classList.add('open');
+  document.getElementById('tut-mask').classList.add('hidden');
+
+  // 4. 위치 계산 (새 모달이면 슬라이드 애니 대기: 180ms 열기 + 350ms 애니 = 530ms)
+  const posDelay = (curModal && curModal !== prevModal) ? 560 : 80;
+  setTimeout(() => applyStepPosition(step, isModal), posDelay);
+}
+
+// 요소의 스크롤 가능한 조상을 찾음
+function findScroller(el) {
+  let p = el.parentElement;
+  while(p && p !== document.body) {
+    const ov = window.getComputedStyle(p).overflowY;
+    if((ov === 'auto' || ov === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+    p = p.parentElement;
+  }
+  return null;
+}
+
+function applyStepPosition(step, isModal) {
+  const phone    = document.getElementById('phone');
+  const hl       = document.getElementById('tut-hl');
+  const tip      = document.getElementById('tut-tip');
+  hl.classList.remove('visible','full-mask','glow-only');
+  tip.classList.remove('visible','arrow-up','arrow-down');
+
+  const targetEl = document.querySelector(step.target);
+  if(!targetEl) {
+    tip.style.top = '320px'; tip.style.bottom = 'auto';
+    tip.className = 'tut-tip visible arrow-up';
+    updateTipContent(); return;
+  }
+
+  // ── 스크롤 처리 ──
+  // 비모달: bnav(68)+FAB(54)+여유 = 130px 확보
+  // 모달:  modal-sheet 하단 padding+버튼 = 60px 확보
+  const padBot = isModal ? 60 : 130;
+  const scroller = findScroller(targetEl);
+  if(scroller) {
+    const sRect  = scroller.getBoundingClientRect();
+    const elRect = targetEl.getBoundingClientRect();
+    const visBot = sRect.bottom - padBot;
+    const visTop = sRect.top + 4;
+    const needsScroll = step.scrollIntoView
+      || elRect.bottom > visBot + 4
+      || elRect.top < visTop - 4;
+
+    if(needsScroll) {
+      const containerH  = scroller.clientHeight - padBot;
+      const elOffsetTop = elRect.top - sRect.top + scroller.scrollTop;
+      const targetST    = elOffsetTop - (containerH / 2) + (elRect.height / 2);
+      scroller.scrollTo({ top: Math.max(0, targetST), behavior: 'smooth' });
+      setTimeout(() => computeAndRender(step, isModal, targetEl, phone, hl, tip), 340);
+      return;
+    }
+  }
+  computeAndRender(step, isModal, targetEl, phone, hl, tip);
+}
+
+function computeAndRender(step, isModal, targetEl, phone, hl, tip) {
+  const phoneRect = phone.getBoundingClientRect();
+  const rect      = targetEl.getBoundingClientRect();
+  const phoneH    = phone.offsetHeight;
+  const phoneW    = phone.offsetWidth;
+
+  if(rect.width === 0 || rect.height === 0) {
+    tip.style.top = '320px'; tip.style.bottom = 'auto';
+    tip.className = 'tut-tip visible arrow-up';
+    updateTipContent(); return;
+  }
+
+  const pad  = 8;
+  const hlL  = rect.left - phoneRect.left - pad;
+  const hlT  = rect.top  - phoneRect.top  - pad;
+  const hlW  = rect.width  + pad * 2;
+  const hlH  = rect.height + pad * 2;
+
+  const cL   = Math.max(4, Math.min(hlL, phoneW - hlW - 4));
+  const cT   = Math.max(44, hlT);
+  const cW   = Math.min(hlW, phoneW - 8);
+
+  hl.style.left   = cL + 'px';
+  hl.style.top    = cT + 'px';
+  hl.style.width  = cW + 'px';
+  hl.style.height = hlH + 'px';
+  hl.classList.add('visible', isModal ? 'glow-only' : 'full-mask');
+
+  const hlBottom   = cT + hlH;
+  const spaceBelow = phoneH - hlBottom;
+  const spaceAbove = cT;
+  const tipMinH    = 185;
+
+  // side:'top' = 툴팁을 요소 위에 → spaceAbove 우선
+  if(step.side === 'top' && spaceAbove >= tipMinH) {
+    tip.style.bottom = (phoneH - cT + 10) + 'px';
+    tip.style.top    = 'auto';
+    tip.className    = 'tut-tip visible arrow-down';
+  } else if(spaceBelow >= tipMinH) {
+    tip.style.top    = (hlBottom + 10) + 'px';
+    tip.style.bottom = 'auto';
+    tip.className    = 'tut-tip visible arrow-up';
+  } else if(spaceAbove >= tipMinH) {
+    tip.style.bottom = (phoneH - cT + 10) + 'px';
+    tip.style.top    = 'auto';
+    tip.className    = 'tut-tip visible arrow-down';
+  } else {
+    tip.style.top    = Math.max(50, cT - tipMinH - 10) + 'px';
+    tip.style.bottom = 'auto';
+    tip.className    = 'tut-tip visible arrow-down';
+  }
+  updateTipContent();
+}
+
+function updateTipContent() {
+  const steps = activeTut.steps;
+  document.getElementById('tut-lbl').textContent   = `STEP ${currentStep + 1} / ${steps.length}`;
+  document.getElementById('tut-title').textContent  = steps[currentStep].title;
+  document.getElementById('tut-desc').textContent   = steps[currentStep].desc;
+  document.getElementById('tut-prog').style.width   = ((currentStep + 1) / steps.length * 100) + '%';
+
+  const dots = document.getElementById('tut-dots');
+  dots.innerHTML = '';
+  steps.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'tut-dot' + (i === currentStep ? ' active' : '');
+    dots.appendChild(d);
+  });
+
+  const nb = document.getElementById('tut-next-btn');
+  nb.innerHTML = (currentStep === steps.length - 1) ? '완료 🎉' : '다음 →';
+}
+
+function nextStep() {
+  if(!activeTut) return;
+
+  const steps    = activeTut.steps;
+  const curStep  = steps[currentStep];
+  const nextIdx  = currentStep + 1;
+
+  if(nextIdx >= steps.length) {
+    finishTut();
+    return;
+  }
+
+  const nextStep = steps[nextIdx];
+
+  // ★ 핵심 로직:
+  // 현재 스텝이 "버튼 눌러보세요"(modal 없음)이고,
+  // 다음 스텝이 해당 버튼의 모달 내부 안내(modal 있음)이면 →
+  // 다음 스텝으로 넘어가기 전에 모달을 미리 열어줌
+  // (showStep에서 modal 처리를 하므로 그냥 넘기면 됨)
+
+  currentStep = nextIdx;
+  showStep();
+}
+
+function exitTut() {
+  document.getElementById('tut-overlay').classList.remove('open');
+  document.getElementById('tut-hl').classList.remove('visible', 'full-mask', 'glow-only');
+  document.getElementById('tut-tip').classList.remove('visible');
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open', 'tut-active'));
+  activeTut = null;
+}
+
+function finishTut() {
+  document.getElementById('tut-overlay').classList.remove('open');
+  document.getElementById('tut-hl').classList.remove('visible', 'full-mask', 'glow-only');
+  document.getElementById('tut-tip').classList.remove('visible');
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open', 'tut-active'));
+
+  const cs = document.getElementById('comp-screen');
+  document.getElementById('comp-icon').textContent = activeTut.emoji;
+  document.getElementById('comp-title').textContent = activeTut.title + ' 완료!';
+  document.getElementById('comp-desc').textContent = activeTut.completeMemo;
+  cs.classList.add('open');
+}
+
+function exitComp() {
+  document.getElementById('comp-screen').classList.remove('open');
+  activeTut = null;
+}
+
+function goOtherTut() {
+  document.getElementById('comp-screen').classList.remove('open');
+  activeTut = null;
+  openTutMenu();
+}
+
+// ═══════════════════════════════════
+// TOAST
+// ═══════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ═══════════════════════════════════
+// INIT
+// ═══════════════════════════════════
+navTo('sc-home');
+</script>
+</body>
+</html>
