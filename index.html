@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>
+(function(){
+  var _w=console.warn, _e=console.error;
+  console.warn=function(){ if(String(arguments[0]||'').indexOf('cdn.tailwindcss')!==-1)return; _w.apply(console,arguments); };
+  console.error=function(){ if(String(arguments[0]||'').indexOf('cdn.tailwindcss')!==-1)return; _e.apply(console,arguments); };
+})();
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>선주 앱 튜토리얼</title>
@@ -127,6 +135,18 @@ body{font-family:'Noto Sans KR',sans-serif;background:linear-gradient(135deg,#0f
 .contact-back:hover{background:rgba(255,255,255,.15);color:#fff}
 .toast{position:absolute;bottom:90px;left:20px;right:20px;background:#111;color:#fff;border-radius:10px;padding:13px 16px;font-size:14px;font-weight:600;text-align:center;z-index:400;opacity:0;transform:translateY(10px);transition:all .3s ease;pointer-events:none}
 .toast.show{opacity:1;transform:translateY(0)}
+
+/* ── 반응형: 모바일 전체화면 ── */
+@media (max-width:639px){
+  body { padding:0!important; }
+  .phone-wrap { align-items:stretch!important; justify-content:flex-start!important; }
+  .phone {
+    width:100%!important;
+    height:100dvh!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+  }
+}
 </style>
 </head>
 <body>
